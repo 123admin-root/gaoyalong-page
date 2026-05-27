@@ -1,0 +1,297 @@
+---
+# =============================================================================
+# Ansible Playbook: 部署日志收集与切割系统
+# 功能：
+#   1. 安装必要依赖
+#   2. 部署日志切割脚本
+#   3. 创建目录结构和配置文件
+#   4. 配置定时任务
+#   5. 支持多组主机差异化配置
+# =============================================================================
+
+- name: 部署日志收集与切割系统
+  hosts: all
+  become: yes
+  vars:
+    # 脚本部署路径
+    script_dir: "/usr/local/bin"
+    script_name: "log_rotate.sh"
+    config_dir: "/etc/logrotate.d/custom"
+    backup_dir: "/var/log/archive"
+    script_owner: "root"
+    script_group: "root"
+    script_mode: "0755"
+
+    # 默认日志切割配置（可被 host/group vars 覆盖）
+    log_rotate_config:
+      LOG_PATHS: "/var/log/messages /var/log/secure"
+      MAX_SIZE_MB: "100"
+      MAX_DAYS: "30"
+      COMPRESS_DAYS: "1"
+      BACKUP_DIR: "/var/log/archive"
+      DATE_FORMAT: "%Y%m%d_%H%M%S"
+
+    # crontab 配置
+    cron_enabled: true
+    cron_schedule: "0 2 * * *"  # 每天凌晨 2 点
+    cron_user: "root"
+
+    # 收集的额外日志路径（用于文件发现模式）
+    collect_logs: []
+      # - path: "/var/log/nginx"
+      #   pattern: "*.log"
+      # - path: "/var/log/app"
+      #   pattern: "*.log"
+
+  tasks:
+    # -------------------------------------------------------------------------
+    # 1. 前置检查与依赖安装
+    # -------------------------------------------------------------------------
+    - name: 检查操作系统类型
+      ansible.builtin.setup:
+        filter: ansible_os_family
+
+    - name: 安装必要工具 (RedHat/CentOS)
+      ansible.builtin.yum:
+        name:
+          - gzip
+          - coreutils
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: 安装必要工具 (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name:
+          - gzip
+          - coreutils
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+
+    # -------------------------------------------------------------------------
+    # 2. 创建目录结构
+    # -------------------------------------------------------------------------
+    - name: 创建脚本目录
+      ansible.builtin.file:
+        path: "{{ script_dir }}"
+        state: directory
+        owner: "{{ script_owner }}"
+        group: "{{ script_group }}"
+        mode: "0755"
+
+    - name: 创建配置目录
+      ansible.builtin.file:
+        path: "{{ config_dir }}"
+        state: directory
+        owner: "{{ script_owner }}"
+        group: "{{ script_group }}"
+        mode: "0755"
+
+    - name: 创建日志归档目录
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        owner: "{{ script_owner }}"
+        group: "{{ script_group }}"
+        mode: "0755"
+
+    # -------------------------------------------------------------------------
+    # 3. 部署脚本文件
+    # -------------------------------------------------------------------------
+    - name: 部署日志切割脚本
+      ansible.builtin.template:
+        src: "log_rotate.sh"
+        dest: "{{ script_dir }}/{{ script_name }}"
+        owner: "{{ script_owner }}"
+        group: "{{ script_group }}"
+        mode: "{{ script_mode }}"
+        backup: yes
+      notify: 验证脚本语法
+
+    # 如果不用 template，可以直接 copy:
+    - name: 部署日志切割脚本 (copy 模式)
+      ansible.builtin.copy:
+        src: "./log_rotate.sh"
+        dest: "{{ script_dir }}/{{ script_name }}"
+        owner: "{{ script_owner }}"
+        group: "{{ script_group }}"
+        mode: "{{ script_mode }}"
+        backup: yes
+      ignore_errors: yes
+
+    # -------------------------------------------------------------------------
+    # 4. 生成配置文件
+    # -------------------------------------------------------------------------
+    - name: 生成日志切割配置文件
+      ansible.builtin.template:
+        src: "log_rotate.conf.j2"
+        dest: "{{ config_dir }}/log_rotate.conf"
+        owner: "{{ script_owner }}"
+        group: "{{ script_group }}"
+        mode: "0644"
+      notify: 测试配置文件
+
+    # 或者使用 lineinfile 方式生成简单配置
+    - name: 生成配置文件 (lineinfile 回退)
+      ansible.builtin.blockinfile:
+        path: "{{ config_dir }}/log_rotate.conf"
+        create: yes
+        block: |
+          LOG_PATHS="{{ log_rotate_config.LOG_PATHS }}"
+          MAX_SIZE_MB={{ log_rotate_config.MAX_SIZE_MB }}
+          MAX_DAYS={{ log_rotate_config.MAX_DAYS }}
+          COMPRESS_DAYS={{ log_rotate_config.COMPRESS_DAYS }}
+          BACKUP_DIR={{ log_rotate_config.BACKUP_DIR }}
+          DATE_FORMAT={{ log_rotate_config.DATE_FORMAT }}
+        owner: "{{ script_owner }}"
+        group: "{{ script_group }}"
+        mode: "0644"
+      when: false  # 设为 true 启用此方式
+
+    # -------------------------------------------------------------------------
+    # 5. 配置定时任务
+    # -------------------------------------------------------------------------
+    - name: 配置 crontab 定时任务
+      ansible.builtin.cron:
+        name: "日志收集与切割"
+        minute: "{{ cron_schedule.split()[0] }}"
+        hour: "{{ cron_schedule.split()[1] }}"
+        day: "{{ cron_schedule.split()[2] }}"
+        month: "{{ cron_schedule.split()[3] }}"
+        weekday: "{{ cron_schedule.split()[4] }}"
+        user: "{{ cron_user }}"
+        job: "{{ script_dir }}/{{ script_name }} {{ config_dir }}/log_rotate.conf >> /var/log/log_rotate_cron.log 2>&1"
+        state: "{{ 'present' if cron_enabled else 'absent' }}"
+
+    # -------------------------------------------------------------------------
+    # 6. 收集额外日志（可选）
+    # -------------------------------------------------------------------------
+    - name: 收集指定路径的日志文件列表
+      ansible.builtin.find:
+        paths: "{{ item.path }}"
+        patterns: "{{ item.pattern }}"
+      loop: "{{ collect_logs }}"
+      register: found_logs
+      when: collect_logs | length > 0
+
+    - name: 汇总发现的日志文件
+      ansible.builtin.debug:
+        msg: "在 {{ item.item.path }} 发现日志: {{ item.files | map(attribute='path') | list }}"
+      loop: "{{ found_logs.results }}"
+      when: collect_logs | length > 0 and item.files | default([]) | length > 0
+
+    # -------------------------------------------------------------------------
+    # 7. 验证部署
+    # -------------------------------------------------------------------------
+    - name: 验证脚本可执行
+      ansible.builtin.stat:
+        path: "{{ script_dir }}/{{ script_name }}"
+      register: script_stat
+
+    - name: 显示部署结果
+      ansible.builtin.debug:
+        msg:
+          - "脚本路径: {{ script_dir }}/{{ script_name }}"
+          - "脚本存在: {{ script_stat.stat.exists }}"
+          - "脚本可执行: {{ script_stat.stat.executable }}"
+          - "配置文件: {{ config_dir }}/log_rotate.conf"
+          - "归档目录: {{ backup_dir }}"
+          - "定时任务: {{ cron_schedule }}"
+
+    - name: 测试运行日志切割脚本
+      ansible.builtin.command:
+        cmd: "bash -n {{ script_dir }}/{{ script_name }}"
+      changed_when: false
+
+  handlers:
+    - name: 验证脚本语法
+      ansible.builtin.command:
+        cmd: "bash -n {{ script_dir }}/{{ script_name }}"
+      changed_when: false
+      listen: "验证脚本语法"
+
+    - name: 测试配置文件
+      ansible.builtin.command:
+        cmd: "echo '配置文件已更新'"
+      changed_when: false
+      listen: "测试配置文件"
+
+# =============================================================================
+# 扩展 Playbook: 仅执行日志收集（不改变系统配置）
+# =============================================================================
+
+- name: 执行一次性日志收集
+  hosts: all
+  become: yes
+  gather_facts: no
+  vars:
+    script_path: "/usr/local/bin/log_rotate.sh"
+    config_path: "/etc/logrotate.d/custom/log_rotate.conf"
+    local_collect_dir: "./collected_logs/{{ inventory_hostname }}"
+  tags:
+    - collect_only
+
+  tasks:
+    - name: 检查远程脚本是否存在
+      ansible.builtin.stat:
+        path: "{{ script_path }}"
+      register: remote_script
+
+    - name: 执行日志切割（如脚本存在）
+      ansible.builtin.command:
+        cmd: "{{ script_path }} {{ config_path }}"
+      when: remote_script.stat.exists
+      changed_when: true
+
+    - name: 查找待收集的日志归档
+      ansible.builtin.find:
+        paths: "/var/log/archive"
+        patterns: "*.gz"
+        age: "1d"
+        age_stamp: mtime
+      register: archive_files
+
+    - name: 拉取日志到本地
+      ansible.builtin.fetch:
+        src: "{{ item.path }}"
+        dest: "{{ local_collect_dir }}/"
+        flat: no
+      loop: "{{ archive_files.files }}"
+      when: archive_files.files | length > 0
+
+    - name: 显示收集结果
+      ansible.builtin.debug:
+        msg: "已收集 {{ archive_files.files | length }} 个日志文件到 {{ local_collect_dir }}"
+      when: archive_files.files | length > 0
+
+# =============================================================================
+# 清理 Playbook: 清理过期归档
+# =============================================================================
+
+- name: 清理过期日志归档
+  hosts: all
+  become: yes
+  gather_facts: no
+  vars:
+    cleanup_days: 90
+  tags:
+    - cleanup
+
+  tasks:
+    - name: 查找并清理过期归档
+      ansible.builtin.find:
+        paths: "/var/log/archive"
+        age: "{{ cleanup_days }}d"
+        age_stamp: mtime
+      register: old_files
+
+    - name: 删除过期文件
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ old_files.files }}"
+      when: old_files.files | length > 0
+
+    - name: 显示清理结果
+      ansible.builtin.debug:
+        msg: "已清理 {{ old_files.files | length }} 个过期文件 (> {{ cleanup_days }} 天)"

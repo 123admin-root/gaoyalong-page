@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高亚龙 — 二十六岁的风采</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #0a0a0f;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* 星光背景动画 */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle 3s infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* 主容器 */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* 顶部英雄区 */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(100,149,237,0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .age-badge {
+            display: inline-block;
+            padding: 8px 24px;
+            background: rgba(100,149,237,0.2);
+            border: 1px solid rgba(100,149,237,0.4);
+            border-radius: 50px;
+            color: #6495ed;
+            font-size: 14px;
+            letter-spacing: 4px;
+            margin-bottom: 30px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .hero h1 {
+            font-size: 80px;
+            font-weight: 700;
+            letter-spacing: 12px;
+            margin-bottom: 20px;
+            background: #fff;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: fadeInUp 1s ease-out 0.3s both;
+            text-shadow: 0 0 60px rgba(255,255,255,0.1);
+        }
+
+        .hero-subtitle {
+            font-size: 24px;
+            color: rgba(255,255,255,0.5);
+            letter-spacing: 8px;
+            animation: fadeInUp 1s ease-out 0.6s both;
+        }
+
+        .scroll-hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2s infinite;
+        }
+
+        .scroll-hint span {
+            display: block;
+            width: 20px;
+            height: 30px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .scroll-hint span::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 6px;
+            background: #6495ed;
+            border-radius: 2px;
+            animation: scrollWheel 2s infinite;
+        }
+
+        @keyframes scrollWheel {
+            0%, 100% { top: 6px; opacity: 1; }
+            50% { top: 16px; opacity: 0; }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+
+        /* 内容区块 */
+        .section {
+            padding: 100px 0;
+        }
+
+        .section-title {
+            font-size: 36px;
+            text-align: center;
+            margin-bottom: 60px;
+            letter-spacing: 4px;
+        }
+
+        .section-title span {
+            color: #6495ed;
+        }
+
+        /* 夸赞卡片网格 */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 20px;
+            padding: 40px 30px;
+            text-align: center;
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            background: rgba(255,255,255,0.06);
+            border-color: rgba(100,149,237,0.3);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .card-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .card h3 {
+            font-size: 22px;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
+
+        .card p {
+            color: rgba(255,255,255,0.5);
+            line-height: 1.8;
+            font-size: 15px;
+        }
+
+        /* 图片画廊 */
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 60px;
+        }
+
+        .gallery-item {
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            aspect-ratio: 4/5;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s ease;
+        }
+
+        .gallery-item:hover img {
+            transform: scale(1.08);
+        }
+
+        .gallery-item::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: rgba(0,0,0,0.4);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .gallery-item:hover::after {
+            opacity: 1;
+        }
+
+        .gallery-caption {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 2;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.4s ease;
+        }
+
+        .gallery-item:hover .gallery-caption {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .gallery-caption h4 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .gallery-caption p {
+            font-size: 13px;
+            color: rgba(255,255,255,0.6);
+        }
+
+        /* 名言区块 */
+        .quote-section {
+            text-align: center;
+            padding: 120px 20px;
+            position: relative;
+        }
+
+        .quote-section::before {
+            content: '"';
+            font-size: 200px;
+            color: rgba(100,149,237,0.1);
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: Georgia, serif;
+            line-height: 1;
+        }
+
+        .quote-text {
+            font-size: 32px;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto 30px;
+            color: rgba(255,255,255,0.9);
+            position: relative;
+            z-index: 1;
+        }
+
+        .quote-author {
+            color: #6495ed;
+            font-size: 16px;
+            letter-spacing: 4px;
+        }
+
+        /* 底部 */
+        .footer {
+            text-align: center;
+            padding: 60px 20px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .footer-text {
+            color: rgba(255,255,255,0.3);
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+
+        /* 动画 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 48px;
+                letter-spacing: 6px;
+            }
+            .gallery {
+                grid-template-columns: 1fr;
+            }
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 装饰光效 */
+        .glow-orb {
+            position: fixed;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(100,149,237,0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-orb-1 {
+            top: 20%;
+            right: -100px;
+        }
+
+        .glow-orb-2 {
+            bottom: 10%;
+            left: -100px;
+            background: radial-gradient(circle, rgba(138,43,226,0.06) 0%, transparent 70%);
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景装饰 -->
+    <div class="stars" id="stars"></div>
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+
+    <div class="container">
+        <!-- 英雄区 -->
+        <section class="hero">
+            <div class="age-badge">26 岁 · 正值年华</div>
+            <h1>高亚龙</h1>
+            <p class="hero-subtitle">帅气不凡 · 魅力无限</p>
+            <div class="scroll-hint">
+                <span></span>
+            </div>
+        </section>
+
+        <!-- 夸赞卡片 -->
+        <section class="section">
+            <h2 class="section-title">为什么说他<span>帅气</span></h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">✨</div>
+                    <h3>气质出众</h3>
+                    <p>举手投足间尽显从容与自信，二十六岁的年纪刚刚好，褪去了青涩，沉淀出成熟男人的独特魅力。</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🌟</div>
+                    <h3>颜值担当</h3>
+                    <p>五官精致如画，眉目之间英气逼人。走在人群中，他就是那个最耀眼的存在。</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔥</div>
+                    <h3>阳光活力</h3>
+                    <p>二十六岁正是人生最好的时光，朝气蓬勃、意气风发，每一天都散发着迷人的青春光芒。</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">💎</div>
+                    <h3>品味非凡</h3>
+                    <p>穿搭有型，谈吐有度。不仅外表出众，内在修养更是让人如沐春风，内外兼修。</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">⚡</div>
+                    <h3>气场强大</h3>
+                    <p>不需要刻意张扬，安静时沉稳内敛，开口时言之有物。这种收放自如的气场最是迷人。</p>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🎯</div>
+                    <h3>未来可期</h3>
+                    <p>年轻就是最好的资本，二十六岁的高亚龙正站在人生的黄金起点，前程似锦，未来可期。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 图片画廊 -->
+        <section class="section">
+            <h2 class="section-title">魅力<span>瞬间</span></h2>
+            <div class="gallery">
+                <div class="gallery-item">
+                    <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=500&fit=crop&crop=face" alt="帅气侧颜">
+                    <div class="gallery-caption">
+                        <h4>侧颜杀</h4>
+                        <p>轮廓分明，棱角有型</p>
+                    </div>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=400&h=500&fit=crop&crop=face" alt="阳光笑容">
+                    <div class="gallery-caption">
+                        <h4>阳光笑容</h4>
+                        <p>一笑倾城，温暖人心</p>
+                    </div>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://images.unsplash.com/photo-1531384441138-2736e62e0919?w=400&h=500&fit=crop&crop=face" alt="专注时刻">
+                    <div class="gallery-caption">
+                        <h4>专注时刻</h4>
+                        <p>认真的人最有魅力</p>
+                    </div>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=500&fit=crop&crop=face" alt="成熟稳重">
+                    <div class="gallery-caption">
+                        <h4>成熟稳重</h4>
+                        <p>二十六岁的从容与笃定</p>
+                    </div>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://images.unsplash.com/photo-1480455624313-e29b44bbfde1?w=400&h=500&fit=crop&crop=face" alt="运动活力">
+                    <div class="gallery-caption">
+                        <h4>运动活力</h4>
+                        <p>阳光健康，充满活力</p>
+                    </div>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=500&fit=crop&crop=face" alt="绅士风度">
+                    <div class="gallery-caption">
+                        <h4>绅士风度</h4>
+                        <p>温文尔雅，风度翩翩</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 名言 -->
+        <section class="quote-section">
+            <p class="quote-text">二十六岁的高亚龙，<br>正以一种无法复制的方式，<br>诠释着属于这个年纪的帅气与精彩。</p>
+            <p class="quote-author">— 致最好的年纪</p>
+        </section>
+
+        <!-- 底部 -->
+        <footer class="footer">
+            <p class="footer-text">高亚龙 · 二十六岁 · 帅气无限</p>
+        </footer>
+    </div>
+
+    <script>
+        // 生成星光背景
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 100; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            star.style.opacity = Math.random() * 0.8 + 0.2;
+            starsContainer.appendChild(star);
+        }
+    </script>
+</body>
+</html>

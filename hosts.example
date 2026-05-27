@@ -1,0 +1,31 @@
+# =============================================================================
+# Ansible Inventory 示例
+# =============================================================================
+
+[webservers]
+web01 ansible_host=192.168.1.11
+web02 ansible_host=192.168.1.12
+
+[appservers]
+app01 ansible_host=192.168.1.21
+app02 ansible_host=192.168.1.22
+
+[dbservers]
+db01 ansible_host=192.168.1.31
+
+[all:vars]
+ansible_user=root
+ansible_ssh_private_key_file=~/.ssh/id_rsa
+ansible_python_interpreter=/usr/bin/python3
+
+# webservers 组的日志配置
+[webservers:vars]
+log_rotate_config_LOG_PATHS="/var/log/nginx/*.log /var/log/php-fpm/*.log"
+
+# appservers 组的日志配置
+[appservers:vars]
+log_rotate_config_LOG_PATHS="/var/log/app/*.log /var/log/java/*.log"
+
+# dbservers 组的日志配置
+[dbservers:vars]
+log_rotate_config_LOG_PATHS="/var/log/mysql/*.log /var/log/postgresql/*.log"
